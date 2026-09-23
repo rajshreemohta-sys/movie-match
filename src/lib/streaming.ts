@@ -102,7 +102,13 @@ export async function enrichTitle(candidate: TmdbCandidate): Promise<TitleData> 
     runtime: details.runtime,
     genres: details.genres,
     imdbId: streaming.imdbId ?? details.imdbId,
-    imdbRating: streaming.imdbRating ?? candidate.voteAverage,
+    // Prefer TMDB's vote_average over RapidAPI's own "rating" field. RapidAPI's score
+    // is an internal composite ("calculated from multiple sources" per its docs), not
+    // the actual IMDb.com rating, and it runs noticeably low for Bollywood/regional
+    // titles (e.g. 3 Idiots: RapidAPI 7.2 vs real IMDb 8.4 vs TMDB 8.0 — TMDB tracks
+    // much closer to real IMDb consensus). Fall back to RapidAPI only when TMDB has
+    // no votes at all for a title.
+    imdbRating: candidate.voteAverage > 0 ? candidate.voteAverage : streaming.imdbRating,
     streamingOptions: streaming.streamingOptions,
   };
 
